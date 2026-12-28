@@ -1,0 +1,68 @@
+{
+  "성시경": {
+    "asset": "sung",
+    "channel": "https://www.youtube.com/channel/UCl23-Cci_SMqyGXE1T_LYUg",
+    "title": "성시경 SUNG SI KYUNG",
+    "handle": "@sungsikyung"
+  },
+  "추성훈": {
+    "asset": "choo",
+    "channel": "https://www.youtube.com/channel/UCMDHzyo0wIUjKXho-icJDjw",
+    "title": "추성훈 ChooSungHoon",
+    "handle": "@Choosunghoon_ajossi"
+  },
+  "쯔양": {
+    "asset": "tzuyang",
+    "channel": "https://www.youtube.com/channel/UCfpaSruWW3S4dibonKXENjA",
+    "title": "tzuyang쯔양",
+    "handle": "@tzuyang6145"
+  },
+  "육식맨": {
+    "asset": "yooxic",
+    "channel": "https://www.youtube.com/channel/UC0VR2v4TZeGcOrZHnmwbU_Q",
+    "title": "육식맨 YOOXICMAN",
+    "handle": "@YOOXICMAN"
+  },
+  "정육왕": {
+    "asset": "meat",
+    "channel": "https://www.youtube.com/channel/UC1oXmhvYHVI2bApphh3IzuQ",
+    "title": "정육왕 MeatCreator",
+    "handle": "@meatcreator"
+  },
+  "Paolo fromTOKYO": {
+    "asset": "paolo",
+    "channel": "https://www.youtube.com/channel/UCixD9UbKvDxzGNiPC_fgHyA",
+    "title": "Paolo fromTOKYO",
+    "handle": "@PaolofromTOKYO"
+  },
+  "마츠시게": {
+    "asset": "modak",
+    "channel": "https://www.youtube.com/channel/UCL5uAnClav6mj83_POJBUNA",
+    "title": "스튜디오 모닥",
+    "handle": "@studio_modak"
+  },
+  "마츠다 부장": {
+    "asset": "osaka",
+    "channel": "https://www.youtube.com/channel/UCsNfSIKbJ9QBAegU-2BnlXA",
+    "title": "오사카에사는사람들TV",
+    "handle": "@osaka544"
+  },
+  "또간집": {
+    "asset": "repeat",
+    "channel": "https://www.youtube.com/channel/UC4ZA57iJrf73bJlApKFeLRw",
+    "title": "스튜디오 수제",
+    "handle": "@STUDIO_SUZE"
+  },
+  "Abroad in Japan": {
+    "asset": "abroad",
+    "channel": "https://www.youtube.com/channel/UCHL9bfHTxCMi-7vfxQ-AYtg",
+    "title": "Abroad in Japan",
+    "handle": "@AbroadinJapan"
+  },
+  "백종원(스푸파)": {
+    "asset": "paik",
+    "channel": "https://www.youtube.com/channel/UCyn-K7rZLXjGl7VXGweIlcA",
+    "title": "백종원 PAIK JONG WON",
+    "handle": "@paik_jongwon"
+  }
+}

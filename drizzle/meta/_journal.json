@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798417229966,
+      "tag": "0000_calm_beast",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798423082054,
+      "tag": "0001_acoustic_rhino",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798425756480,
+      "tag": "0002_fresh_cargill",
+      "breakpoints": true
+    }
+  ]
+}
