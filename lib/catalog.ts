@@ -41,7 +41,7 @@ export type Change=Partial<Place>&{title?:string;when?:string;places?:Place[];su
 export type Entry={id:string;version:number;editable:boolean;edited:number|null;revisionOf:string|null;kind:string;target:string;alias:string;message:string;data:Change;state:string;created:number;reviewed:number|null;mine:boolean;likes:number}
 export type Notice={id:string;type:string;title:string;text:string;date:string;targets:string[]}
 export type Provider='google'
-export type Snapshot={provider:Provider|'legacy'|null;providers:Record<Provider,boolean>;alias:string;places:Place[];notices:Notice[];updated:string;feed:Entry[];queue:Entry[];saved:string[];liked:string[];admin:boolean;member:boolean;sourceURL?:string}
+export type Snapshot={views:Record<string,number>;provider:Provider|'legacy'|null;providers:Record<Provider,boolean>;alias:string;places:Place[];notices:Notice[];updated:string;feed:Entry[];queue:Entry[];saved:string[];liked:string[];admin:boolean;member:boolean;sourceURL?:string}
 export const picture=(cat:string)=>[5,1,3,7,6,4,18,16,32][categories.indexOf(cat)]||32
 export const initial=seed as Place[]
 export const allDates=(p:Place)=>[p.published,p.visit].filter(Boolean)
@@ -54,6 +54,7 @@ export function currentCatalog(events:Entry[]){
   const places=new Map(initial.map(p=>[p.id,p]))
   const count=initial.filter(p=>videoId(p.video)).length
   const notices:Notice[]=[
+    {id:'views',type:'안내',title:'많이 본 맛집을 조회순으로 찾아보세요',text:'사진 위 숫자는 맛핀 재팬에서 가게 상세 화면을 연 횟수예요. 12월 29일부터 집계하며 같은 브라우저에서 같은 가게를 30분 안에 다시 열면 한 번만 셉니다. 맛집 저장소의 정렬 메뉴에서 조회순을 선택해 보세요.',date:'2026-12-29',targets:[]},
     {id:'anonymous',type:'안내',title:'가입 없이 글쓰기와 맛집 제보',text:'랜덤 닉네임으로 참여해 보세요. 글이나 댓글마다 정한 숫자 4자리로 나중에 수정할 수 있어요. 내 활동에서 제보 진행 상황을 확인하고, 저장한 맛집에서 이 브라우저로 담아 둔 가게를 볼 수 있어요.',date:'2026-12-28',targets:[]},
     {id:'channels',type:'안내',title:'유튜버 채널과 Dopro 지도 추가',text:'유튜버별 맛집에서 배너를 누르면 채널이 열려요. 맛집 수를 누르면 가게 목록과 지역별 지도를 볼 수 있어요. 상단의 Dopro 목록은 구글 지도에서 열립니다. 마음에 드는 가게는 북마크로 저장해 보세요.',date:startDay,targets:[]},
     {id:'launch-video',type:'영상',title:'맛집 '+count+'곳에 유튜브 영상 추가',text:'가게 상세에서 영상과 게시일을 확인하세요. 원본 링크가 없는 곳은 유튜브 검색으로 연결됩니다. 당시 영상을 알고 계시면 ‘영상 추가’로 알려주세요.',date:startDay,targets:initial.filter(p=>videoId(p.video)).map(p=>p.id)},
@@ -96,6 +97,6 @@ export function currentCatalog(events:Entry[]){
   return {places:[...places.values()],notices,updated:notices[0].date}
 }
 export function blankSnapshot():Snapshot{
-  return {...currentCatalog([]),alias:'',feed:[],queue:[],saved:[],liked:[],admin:false,member:false,provider:null,providers:{google:false}}
+  return {...currentCatalog([]),views:{},alias:'',feed:[],queue:[],saved:[],liked:[],admin:false,member:false,provider:null,providers:{google:false}}
 }
 

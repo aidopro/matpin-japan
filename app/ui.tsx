@@ -1,6 +1,6 @@
 'use client'
 import {useRef,useEffect,useState,useId,type ReactNode} from 'react'
-import {X,ChevronDown,Check,MapPin,Bookmark,Search,RotateCw,CalendarDays} from 'lucide-react'
+import {Eye,X,ChevronDown,Check,MapPin,Bookmark,Search,RotateCw,CalendarDays} from 'lucide-react'
 import {fmt,mapped,listOf,videoId,type Place,type Notice} from '@/lib/catalog'
 
 export function Yt({size=18}:{size?:number}){
@@ -68,16 +68,28 @@ export function Hero({counts,region,choose,query,setQuery,search,updated,refresh
  </button>})}
  </div></div></section>
 }
-export function Restaurant({p,open,saved,toggle,idx}:{p:Place;open:()=>void;saved:boolean;toggle:()=>void;idx:number}){
+const fullNumber=new Intl.NumberFormat('ko-KR')
+const smallNumber=new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:1,roundingMode:'trunc'})
+export function ViewCount({count,id}:{count?:number;id?:string}){
+ const number=count===undefined?'–':fullNumber.format(count)
+ return <span id={id} className="viewBadge" title={count===undefined?'조회수 불러오는 중':'맛집 상세 조회 '+number+'회 · 같은 브라우저에서 30분에 한 번 집계'}>
+   <Eye size={17} aria-hidden="true" strokeWidth={2.25}/>
+   <span className="viewCaption">조회</span>
+   <b className="viewExact">{number}</b>
+   <b className="viewShort" aria-hidden="true">{count!==undefined&&count>=10000?smallNumber.format(count):number}</b>
+ </span>
+}
+export function Restaurant({p,views,open,saved,toggle,idx}:{p:Place;views?:number;open:()=>void;saved:boolean;toggle:()=>void;idx:number}){
+ const countId=useId()
  return <article className="restaurant">
- <button className="cardMain" onClick={open} aria-label={p.name+' 상세 보기'}>
+ <button className="cardMain" onClick={open} aria-label={p.name+' 상세 보기'} aria-describedby={countId}>
  <span className="cover">
  <img loading={idx<3?'eager':'lazy'} src={'/food/'+p.image+'.webp'} alt="" />
  {p.creator&&<span className="videoBadge">{p.creator!=='다수 가이드'&&<Yt size={16}/>}{p.creator}</span>}
- {p.status!=='미확인'&&<span className="status"><Chip text={p.status}/></span>}
+ <ViewCount id={countId} count={views}/>
  </span>
  <span className="cardText">
- <span className="spotMeta"><MapPin size={15}/>{p.region}<i/>{p.category}</span>
+ <span className="spotMeta"><MapPin size={15}/>{p.region}<i/>{p.category}{p.status!=='미확인'&&<Chip text={p.status}/>}</span>
  <strong>{p.name}</strong>
  <span className="cardNote">{p.note||p.jp||p.address}</span>
  <span className="cardDate">{p.published?<><CalendarDays size={14}/>영상 {fmt(p.published)}</>:p.legacy?'2018년 방송':videoId(p.video)?'유튜브 영상':'유튜브 검색'}</span>

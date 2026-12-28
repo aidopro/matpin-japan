@@ -4,7 +4,7 @@ import {useState,useMemo,type FormEvent} from 'react'
 import {Bookmark,MessageCircle,Heart,Copy,PenLine,MapPin,Check,Share2,Plus,Trash2,ChevronDown,FileSpreadsheet,ExternalLink} from 'lucide-react'
 import {fmt,listOf,strip,dateKR,videoId,gmap,searchVideo,boards,kinds,statuses,categories,mapped,type Snapshot,type Entry,type Place,type Change} from '@/lib/catalog'
 import {sheetDiff} from '@/lib/sheet'
-import {Chip,Yt,Modal,Rice} from './ui'
+import {Chip,Yt,Modal,Rice,ViewCount} from './ui'
 import {Nickname,Pin} from './account'
 
 export type Common={state:Snapshot;revise:(e:Entry)=>void;post:(p:Record<string,unknown>,msg?:string)=>Promise<boolean>;busy:boolean;notify:(s:string)=>void;open:(id:string)=>void;report:(kind?:string,p?:Place)=>void}
@@ -73,7 +73,7 @@ export function Detail(c:Popup&{p:Place;toggle:()=>void;discover:(s:string)=>voi
  }
  return <Modal title="맛집 상세" onClose={close} wide>
  <div className="detail">
- <div className="detailHero"><img src={'/food/'+p.image+'.webp'} alt="메뉴 예시"/><small>AI 메뉴 예시</small></div>
+ <div className="detailHero"><img src={'/food/'+p.image+'.webp'} alt="메뉴 예시"/><ViewCount count={state.views[p.id]}/><small>AI 메뉴 예시</small></div>
  <div className="body">
  <div className="detailTools"><Chip text={p.status==='미확인'?'영업 여부 미확인':p.status}/>{p.checked&&<time>{fmt(p.checked)} 확인</time>}<div/>
  <button aria-label="맛집 링크 복사" className="iconbtn" onClick={()=>copy(window.location.origin+'/#p/'+p.id)}><Share2 size={19}/></button>

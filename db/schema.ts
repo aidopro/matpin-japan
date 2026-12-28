@@ -45,3 +45,9 @@ export const socialSessions = sqliteTable("social_sessions", {
   provider: text("provider").notNull(),
   expires: integer("expires").notNull(),
 },t=>[index("session_expiration").on(t.expires),index("member_sessions").on(t.owner)])
+
+// Anonymous aggregate. Per-browser suppression keys expire in abuse_windows.
+export const placeViews = sqliteTable("place_views", {
+  target: text("target").primaryKey(),
+  total: integer("total").notNull().default(0),
+})

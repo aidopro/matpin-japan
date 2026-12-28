@@ -29,6 +29,14 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
  const clock=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
  const epoch=useRef(0),lock=useRef(false),slot=useRef<HTMLElement>(null)
  function notify(s:string){say(s);clearTimeout(clock.current);clock.current=setTimeout(()=>say(''),3300)}
+ // A refresh or bookmark request can finish after a more recent view count.
+ function accept(data:Snapshot){
+   setState(current=>{
+     const views={...data.views}
+     for(const target of Object.keys(views))views[target]=Math.max(views[target],current.views[target]||0)
+     return {...data,views}
+   })
+ }
  async function load(manual=false){
    if(lock.current)return
    const n=++epoch.current
@@ -38,7 +46,7 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
      if(!r.ok)throw Error()
      const data:Snapshot=await r.json()
      if(n!==epoch.current)return
-     setState(data);flag(false)
+     accept(data);flag(false)
      const result=new URLSearchParams(location.search).get('signin')
      if(result){
        history.replaceState(null,'',location.pathname+location.hash)
@@ -96,6 +104,28 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
  }
  const {places,queue,feed,notices,saved,member,admin}=state
  const place=places.find(p=>p.id===id),notice=notices.find(n=>n.id===nid)
+ const visiblePlace=modal==='detail'?place?.id:undefined
+ useEffect(()=>{
+   if(!visiblePlace)return
+   const target=visiblePlace
+   function record(){
+     if(document.hidden)return
+     document.removeEventListener('visibilitychange',record)
+     void fetch('/api/community',{
+       method:'POST',keepalive:true,headers:{'Content-Type':'application/json',...visitorHeaders()},
+       body:JSON.stringify({action:'view',target})
+     }).then(async response=>{
+       if(!response.ok)return
+       const data=await response.json() as {target:string,total:number}
+       if(data.target!==target||!Number.isSafeInteger(data.total)||data.total<1)return
+       setState(current=>(current.views[target]||0)>=data.total?current:
+         {...current,views:{...current.views,[target]:data.total}})
+     }).catch(()=>{ /* The next catalog refresh will reconcile the count. */ })
+   }
+   if(document.hidden)document.addEventListener('visibilitychange',record)
+   else record()
+   return ()=>document.removeEventListener('visibilitychange',record)
+ },[visiblePlace])
  function details(p:Place){sel(p.id);setModal('detail')}
  function news(n:Notice){noteSel(n.id);setModal('notice')}
  function connected(){
@@ -123,7 +153,7 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
     const r=await fetch('/api/community',{method:'POST',headers:{'Content-Type':'application/json',...visitorHeaders()},body:JSON.stringify(payload)})
     const data=await r.json() as Snapshot&{error?:string}
     if(!r.ok){notify(data.error||'저장하지 못했습니다.');return false}
-    setState(data);if(msg)notify(msg)
+    accept(data);if(msg)notify(msg)
     if(payload.action==='submit'&&page==='community'&&payload.kind!=='댓글')group('전체')
     return true
    }catch{notify('연결을 확인한 뒤 다시 시도해 주세요.');return false}
@@ -150,7 +180,7 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
  const counts=Object.fromEntries(areas.map(c=>[c,base.filter(p=>p.region===c).length]))
  const items=base.filter(p=>!region||region===p.region)
  const rank=(p:Place)=>ranking.includes(p.id)?ranking.indexOf(p.id):1000
- items.sort((a,b)=>sort==='가나다순'?a.name.localeCompare(b.name,'ko'):sort==='영상 최신순'?b.published.localeCompare(a.published):sort==='영상 오래된순'?(a.published||'9999').localeCompare(b.published||'9999'):sort==='업데이트순'?b.updated.localeCompare(a.updated):rank(a)-rank(b))
+ items.sort((a,b)=>sort==='조회순'?((state.views[b.id]||0)-(state.views[a.id]||0)||rank(a)-rank(b)):sort==='가나다순'?a.name.localeCompare(b.name,'ko'):sort==='영상 최신순'?b.published.localeCompare(a.published):sort==='영상 오래된순'?(a.published||'9999').localeCompare(b.published||'9999'):sort==='업데이트순'?b.updated.localeCompare(a.updated):rank(a)-rank(b))
  const changed=!!(creator||category||region||query||condition||watch||from||to)
  const dated=!!(from||to)
  const dateType=filters.date==='visit'?'방문일':filters.date==='updated'?'반영일':'영상 게시일'
@@ -177,7 +207,7 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
  <section className="maincol" ref={slot}>
  {sheet&&<>
  <div className="heading"><h2>{page==='saved'?'저장한 맛집':'맛집 저장소'}{showTools&&<span className="qty">{items.length}</span>}</h2>
- {showTools&&<div className="order"><Dropdown simple label="정렬" value={sort} options={['추천순','영상 최신순','영상 오래된순','가나다순','업데이트순']} choose={order}/>
+ {showTools&&<div className="order"><Dropdown simple label="정렬" value={sort} options={['추천순','조회순','영상 최신순','영상 오래된순','가나다순','업데이트순']} choose={order}/>
  <i/><button aria-label="카드 보기" aria-pressed={!list} onClick={()=>view(false)}><LayoutGrid size={20}/></button><button aria-label="목록 보기" aria-pressed={list} onClick={()=>view(true)}><List size={22}/></button></div>}</div>
  {page==='saved'&&ready&&<div className="savedMessage"><p>{state.provider==='legacy'?'기존 계정에 저장한 맛집이에요.':state.provider==='google'?'Google 계정에 저장한 맛집이에요.':'이 브라우저에서만 볼 수 있어요. 사이트 데이터를 지우면 다시 찾을 수 없어요.'}</p><button disabled={busy} onClick={()=>setModal('account')}>{state.provider==='google'?'내 계정':state.providers.google?state.provider==='legacy'?'Google로 복사하기':'로그인하고 연동하기':member?'내 계정':'로그인 안내'}</button></div>}
  {page==='saved'&&saved.length===0?<div className="empty"><Bookmark size={38}/><strong>{ready?'아직 저장한 맛집이 없어요':'목록을 불러오고 있어요'}</strong><p>사진 위 북마크를 누르면 여행할 때 다시 찾기 쉬워요.</p><button className="mainbtn" onClick={()=>go('map')}>맛집 둘러보기</button></div>:<>
@@ -190,7 +220,7 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
  {changed&&<button className="reset" onClick={()=>set(init)} aria-label="필터 초기화"><RotateCcw size={16}/>초기화</button>}
  </div>
  {(query||watch||condition||dated)&&<div className="tags">{query&&<button onClick={()=>change({query:''})}>{query} <X/></button>}{condition&&<button onClick={()=>change({condition:''})}>{condition} <X/></button>}{watch&&<button onClick={()=>change({watch:false})}>영상 있는 곳 <X/></button>}{dated&&<button onClick={()=>change({from:'',to:''})}>{dateType} {from} ~ {to} <X/></button>}</div>}
- {items.length?<><div className={list?'grid list':'grid'}>{items.slice(0,limit).map((p,i)=><Restaurant key={p.id} p={p} saved={saved.includes(p.id)} toggle={()=>toggle(p)} open={()=>details(p)} idx={i}/>)}</div>
+ {items.length?<><div className={list?'grid list':'grid'}>{items.slice(0,limit).map((p,i)=><Restaurant key={p.id} p={p} views={state.views[p.id]} saved={saved.includes(p.id)} toggle={()=>toggle(p)} open={()=>details(p)} idx={i}/>)}</div>
  {limit<items.length&&<button className="loadMore secondary" onClick={()=>more(n=>n+12)}>맛집 더 보기 <span>{limit} / {items.length}</span><ChevronDown size={17}/></button>}
  <p className="imageDisclaimer">음식 사진은 메뉴를 설명하기 위한 AI 생성 예시입니다.</p></>:<div className="empty"><Search size={36}/><strong>조건에 맞는 맛집을 찾지 못했어요</strong><p>다른 지역이나 검색어로 찾아보세요.</p><button className="secondary" onClick={()=>set(init)}>필터 초기화</button></div>}
  </>}
@@ -220,6 +250,7 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
  {modal==='detail'&&!place&&ready&&<Modal title="맛집을 찾지 못했어요" onClose={close}><div className="body">목록에서 다시 선택해 주세요.</div></Modal>}
  {modal==='notice'&&notice&&<Modal title="공지사항" onClose={close}><div className="body noticeDetail"><Chip text={notice.type}/> <time>{fmt(notice.date)}</time><h2>{notice.title}</h2><p>{notice.text}</p>
  {notice.targets.map(t=><button key={t} onClick={()=>detailsFromId(t)}><MapPin size={15}/>{places.find(p=>p.id===t)?.name}</button>)}
+ {notice.id==='views'&&<button className="mainbtn" onClick={()=>{go('map');order('조회순');setTimeout(scroll,100)}}>조회순으로 보기</button>}
  {notice.id==='google'&&<button className="mainbtn" onClick={()=>setModal('account')}>{member?'내 계정':'Google 로그인'}</button>}
  {notice.id==='anonymous'&&<button className="mainbtn" onClick={()=>go('community')}>커뮤니티 열기</button>}
  {notice.id==='channels'&&<button className="mainbtn" onClick={()=>go('creators')}>유튜버별 맛집 열기</button>}

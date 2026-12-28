@@ -19,7 +19,7 @@ const env=globalThis.mockEnv={MATPIN_ORIGIN:origin,COMMUNITY_SECRET:secret(),
    return {bind(...args){return {
     async all(){return {results:stmt.all(...args)}},
     async raw(){stmt.setReturnArrays(true);return stmt.all(...args)},
-    async run(){return stmt.run(...args)}
+    async run(){return /^SELECT /i.test(q)?{results:stmt.all(...args)}:stmt.run(...args)}
    }}}
   },
   async batch(queries){
@@ -106,6 +106,33 @@ delete env.GOOGLE_CLIENT_SECRET
 assert.equal((await snapshot()).providers.google,false)
 assert.equal((await begin(post('/api/login/google/start',{}))).status,503)
 env.GOOGLE_CLIENT_SECRET=configured
+async function view(target,status=200,extra={}){
+ const r=await POST(post('/api/community',{action:'view',target,total:9999},extra))
+ assert.equal(r.status,status)
+ if(status!==200)return
+ const data=await r.json()
+ assert.deepEqual(Object.keys(data).sort(),['target','total'])
+ assert.equal(data.target,target)
+ return data.total
+}
+const initialViews=(await snapshot()).views
+assert.equal(initialViews.p1,0)
+assert.equal((await snapshot()).views.p1,0)
+await view('missing',400)
+await view('p1',403,{origin:'https://other.example.test'})
+assert.equal(await view('p1'),1)
+assert.equal(await view('p1'),1)
+assert.equal(await view('p2'),1)
+assert.equal((await snapshot()).views.p3,0)
+assert.equal((await snapshot()).views.p1,1)
+const originalBrowser=browser
+browser=secret()
+assert.equal(await view('p1'),2)
+browser=originalBrowser
+assert.equal(await view('p1'),2)
+assert.equal(sql.prepare('SELECT count(*) AS n FROM place_views').get().n,2)
+assert(!JSON.stringify(sql.prepare('SELECT * FROM abuse_windows').all()).includes(browser))
+console.log('OK  Only valid detail views count. Repeated opens, shared totals, browser separation and forged counts verified.')
 await save('p1')
 await save('p2')
 const first=await start('google')
@@ -129,6 +156,8 @@ assert.equal(sql.prepare('SELECT count(*) AS n FROM social_sessions').get().n,0)
 console.log('OK  Missing configuration, cancellation, stale or invalid identity and failed transactions preserve bookmarks.')
 const success=await start('google')
 await complete(success)
+assert.equal(await view('p1'),2)
+assert.equal((await snapshot()).views.p2,1)
 await complete(success,'expired')
 await expectSaved('p1','p2')
 const user=await snapshot()
@@ -187,4 +216,19 @@ sub='81612'
 await complete(await start('google'))
 await expectSaved('p1','p2','p3')
 console.log('OK  Only a confirmed disconnect removes the current account data and revokes its sessions.')
+const actualNow=Date.now
+const when=actualNow()
+Date.now=()=>when
+assert.equal(await view('p20'),1)
+Date.now=()=>when+30*60*1000-1
+assert.equal(await view('p20'),1)
+Date.now=()=>when+30*60*1000
+assert.equal(await view('p20'),2)
+Date.now=actualNow
+sql.exec("CREATE TRIGGER interrupted BEFORE INSERT ON abuse_windows WHEN NEW.hits=1 AND NEW.expires>0 AND NEW.expires-strftime('%s','now')*1000>1200000 BEGIN SELECT RAISE(ABORT,'test'); END")
+await view('p23',500)
+sql.exec('DROP TRIGGER interrupted')
+assert.equal((await snapshot()).views.p23,0)
+assert.equal(await view('p23'),1)
+console.log('OK  Login does not double count. The 30-minute window is fixed and rolled-back writes leave correct totals.')
 sql.close()

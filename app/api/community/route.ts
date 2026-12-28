@@ -2,9 +2,10 @@ import {env} from 'cloudflare:workers'
 import {providers} from '../login/social'
 import {and,eq,desc,inArray,count} from 'drizzle-orm'
 import {getDb} from '@/db'
-import {activity,marks} from '@/db/schema'
+import {recordView} from './views'
+import {activity,marks,placeViews} from '@/db/schema'
 import {Invalid,identity,pinOf,protect,verify,gate} from './visitor'
-import {boards,kinds,statuses,dateKR,normalizeVideo,videoId,currentCatalog,strip,type Snapshot,type Change,type Entry} from '@/lib/catalog'
+import {initial,boards,kinds,statuses,dateKR,normalizeVideo,videoId,currentCatalog,strip,type Snapshot,type Change,type Entry} from '@/lib/catalog'
 import {sheetDiff} from '@/lib/sheet'
 export const dynamic='force-dynamic'
 const response=(v:unknown,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie, X-Matpin-Device'}})
@@ -12,11 +13,12 @@ const fail=(error:string,code=400)=>response({error},code)
 function check(ok:unknown,message:string):asserts ok {if(!ok)throw new Invalid(message)}
 async function snapshot({uid,admin,alias,member,provider}:Awaited<ReturnType<typeof identity>>):Promise<Snapshot>{
   const db=getDb()
-  const [publicActs,queue,mine,likes]=await Promise.all([
+  const [publicActs,queue,mine,likes,counts]=await Promise.all([
     db.select().from(activity).where(eq(activity.state,'approved')).orderBy(desc(activity.reviewed)),
     uid?db.select().from(activity).where(and(inArray(activity.state,['pending','rejected']),admin?undefined:eq(activity.owner,uid))).orderBy(desc(activity.created)).limit(300):[],
     uid?db.select().from(marks).where(eq(marks.owner,uid)):[],
-    db.select({target:marks.target,total:count()}).from(marks).where(eq(marks.kind,'like')).groupBy(marks.target)
+    db.select({target:marks.target,total:count()}).from(marks).where(eq(marks.kind,'like')).groupBy(marks.target),
+    db.select().from(placeViews)
   ])
   const sums=new Map(likes.map(l=>[l.target,l.total]))
   function present(row:typeof activity.$inferSelect):Entry{
@@ -32,6 +34,8 @@ async function snapshot({uid,admin,alias,member,provider}:Awaited<ReturnType<typ
     return present(revision?{...row,payload:revision.payload,message:revision.message,edited:revision.reviewed,version:revision.version}:row)
   })
   const archive=currentCatalog(entries)
+  const totals=new Map(counts.map(row=>[row.target,row.total]))
+  const views=Object.fromEntries(archive.places.map(p=>[p.id,totals.get(p.id)??0]))
   const options=providers()
   if(options.google){
    const date='2026-12-28'
@@ -39,7 +43,7 @@ async function snapshot({uid,admin,alias,member,provider}:Awaited<ReturnType<typ
    archive.notices.sort((a,b)=>b.date.localeCompare(a.date))
    archive.updated=archive.notices[0].date
   }
-  return {...archive,feed:entries.filter(e=>!['시트 반영','공지'].includes(e.kind)),queue:queue.map(present),
+  return {...archive,views,feed:entries.filter(e=>!['시트 반영','공지'].includes(e.kind)),queue:queue.map(present),
     saved:mine.filter(m=>m.kind==='save').map(m=>m.target),liked:mine.filter(m=>m.kind==='like').map(m=>m.target),admin,member,alias,provider,providers:options,...(admin&&env.SOURCE_SHEET_URL?{sourceURL:env.SOURCE_SHEET_URL}:{})}
 }
 export async function GET(req?:Request){
@@ -93,6 +97,12 @@ export async function POST(req:Request){
     const db=getDb()
     const now=Date.now()
     const action=clean(input.action,20,1), target=clean(input.target,90)
+    if(action==='view'){
+      if(origin!==new URL(req.url).origin)return fail('올바른 요청이 아닙니다.',403)
+      // Seed IDs are permanent. Imported and community IDs must be in the approved catalog.
+      check(target&&(initial.some(p=>p.id===target)||(await snapshot(who)).places.some(p=>p.id===target)),'등록된 맛집을 찾을 수 없어요.')
+      return response(await recordView(req,target))
+    }
     if(!admin&&['save','like','submit','edit','hide'].includes(action))await gate(req,uid,action)
     const state=await snapshot(who)
     const place=state.places.find(p=>p.id===target)

@@ -56,11 +56,12 @@ export async function gate(req:Request,uid:string,action:string){
  const ip=req.headers.get('cf-connecting-ip')?.trim().toLowerCase()
  const edit=action==='edit'||action==='hide'
  const marking=action==='save'||action==='like'
- const group=edit?'verify':marking?'mark':'write'
- await charge('browser:'+group+':'+uid,edit?16:marking?60:8,edit?600000:60000)
+ const reading=action==='view'
+ const group=reading?'view':edit?'verify':marking?'mark':'write'
+ await charge('browser:'+group+':'+uid,reading?120:edit?16:marking?60:8,edit?600000:60000)
  // Only a keyed counter reaches D1. Neither ownership nor a nickname depends on a network address.
  if(ip&&/^[\da-f.:]{3,45}$/.test(ip)&&ip!=='2a06:98c0:3600::103')
-  await charge('network:'+group+':'+ip,edit?35:marking?250:35,edit?600000:60000)
+  await charge('network:'+group+':'+ip,reading?600:edit?35:marking?250:35,edit?600000:60000)
 }
 export async function verify(proof:string,pin:string,entry:string){
  const bucket=await charge('pin:'+entry,5,600000,true)
