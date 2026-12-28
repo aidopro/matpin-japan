@@ -39,7 +39,7 @@ export function Account({state,page,close,saved,activity,logoutURL}:{state:Snaps
   {(!provider||provider==='legacy')&&<>
     <div className="authIntro">
      <strong>{provider?'간편 로그인으로 옮기기':'저장한 맛집을 어디서나'}</strong>
-     <p>{provider?'기존 계정의 저장 목록은 그대로 유지돼요.':count?'로그인하면 이 브라우저에 저장한 '+count+'곳을 선택한 계정으로 옮겨요. 겹치는 맛집은 한 번만 담아요.':'같은 계정으로 로그인하면 휴대폰과 PC에서 저장한 맛집을 함께 볼 수 있어요.'}</p>
+     <p>{provider?count?'아래에서 복사를 선택하면 기존 목록을 유지하면서 Google 계정에도 저장할 수 있어요.':'같은 Google 계정으로 로그인하면 다른 기기에서도 목록을 확인할 수 있어요.':count?'로그인하면 이 브라우저에 저장한 '+count+'곳을 선택한 계정으로 옮겨요. 겹치는 맛집은 한 번만 담아요.':'같은 계정으로 로그인하면 휴대폰과 PC에서 저장한 맛집을 함께 볼 수 있어요.'}</p>
     </div>
     {provider==='legacy'&&count>0&&<label className="copyOption"><input type="checkbox" checked={copyLegacy} onChange={e=>copy(e.target.checked)}/>기존 계정에 저장한 {count}곳도 복사하기</label>}
     <div className="signOptions">
@@ -48,9 +48,9 @@ export function Account({state,page,close,saved,activity,logoutURL}:{state:Snaps
      {!available&&<small>준비 중</small>}
     </button>
     </div>
-    <p className="signHint">{!available?'Google 로그인을 준비하고 있어요. 지금도 맛집을 저장하고 글과 제보를 남길 수 있어요.':'Google에서 받은 계정 식별자로 내 목록을 구분해요. 비회원으로 쓴 글과 제보는 이 브라우저의 비회원 활동에 남아요.'}</p>
+    <p className="signHint">{!available?'Google 로그인을 준비하고 있어요. 지금도 맛집을 저장하고 글과 제보를 남길 수 있어요.':'Google 계정 식별자로 내 목록을 구분해요. 글과 제보는 작성 당시의 계정이나 비회원 활동에 남아요.'}</p>
   </>}
-  {provider&&provider!=='legacy'&&<p className="signHint">다른 기기에서도 같은 {providerName[provider]} 계정으로 로그인해 주세요. 로그아웃하면 이 브라우저의 비회원 활동으로 돌아가요.</p>}
+  {provider&&provider!=='legacy'&&<p className="signHint">다른 기기에서도 같은 {providerName[provider]} 계정으로 로그인해 주세요. 로그아웃하면 이 브라우저에서 사용하던 기존 계정이나 비회원 활동으로 돌아가요.</p>}
   {provider==='google'&&<div className="disconnect">
    {!removing?<button disabled={!!working} onClick={()=>remove(true)}>Google 계정 연결 및 저장 데이터 삭제</button>:<>
    <strong>이 계정의 비공개 데이터를 삭제할까요?</strong>

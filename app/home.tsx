@@ -9,6 +9,7 @@ import {Account,providerName} from './sign-in'
 import {visitorHeaders} from './account'
 import {Detail,Report,Board,SheetImport,ReviewQueue} from './panels'
 
+const accountChangeKey='matpin:account-change'
 const tabs=[['map','맛집 지도'],['creators','유튜버별 맛집'],['community','커뮤니티'],['news','공지사항']]
 const ranking=[61,33,23,50,12,74,77,8,67,54,70,16,27,21,1,47,64,76,4,9,68,57,5,10,28,37,69,75,29,56,49,79,52,78,38,80,6,20,63,17].map(i=>'p'+i)
 const init={region:'',creator:'',category:'',query:'',date:'published',from:'',to:'',condition:'',watch:false}
@@ -41,6 +42,9 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
      const result=new URLSearchParams(location.search).get('signin')
      if(result){
        history.replaceState(null,'',location.pathname+location.hash)
+       if(['ok','out','removed'].includes(result)){
+        try{localStorage.setItem(accountChangeKey,String(Date.now()))}catch{}
+       }
        if(result==='removed'&&data.provider!=='google')notify('계정 연결과 저장 데이터를 삭제했어요.')
        else if(result==='out'&&data.provider!=='google')notify('로그아웃했어요.')
        else if(result==='ok'&&data.provider==='google')notify(providerName[data.provider]+' 로그인 완료 · 저장한 맛집 '+data.saved.length+'곳')
@@ -64,12 +68,22 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
   }
   navigate()
   const restored=(e:PageTransitionEvent)=>{if(e.persisted)window.location.reload()}
+  const accountChange=(event:StorageEvent)=>{
+    if(event.key!==accountChangeKey)return
+    ++epoch.current
+    setState(blankSnapshot())
+    setReady(false)
+    setModal(null)
+    if(!lock.current)void load()
+    else window.location.reload()
+  }
+  window.addEventListener('storage',accountChange)
   window.addEventListener('pageshow',restored)
   load()
   const timer=setInterval(()=>{if(!document.hidden)load()},60000)
   const focus=()=>{if(!document.hidden)load()}
   window.addEventListener('hashchange',navigate);document.addEventListener('visibilitychange',focus)
-  return ()=>{window.removeEventListener('pageshow',restored);clearInterval(timer);clearTimeout(clock.current);window.removeEventListener('hashchange',navigate);document.removeEventListener('visibilitychange',focus)}
+  return ()=>{window.removeEventListener('storage',accountChange);window.removeEventListener('pageshow',restored);clearInterval(timer);clearTimeout(clock.current);window.removeEventListener('hashchange',navigate);document.removeEventListener('visibilitychange',focus)}
  },[])
  useEffect(()=>{more(12)},[filters,page,sort])
  function go(dest:string){
@@ -165,7 +179,7 @@ export default function Home({loginURL,logoutURL}:{loginURL:string;logoutURL:str
  <div className="heading"><h2>{page==='saved'?'저장한 맛집':'맛집 저장소'}{showTools&&<span className="qty">{items.length}</span>}</h2>
  {showTools&&<div className="order"><Dropdown simple label="정렬" value={sort} options={['추천순','영상 최신순','영상 오래된순','가나다순','업데이트순']} choose={order}/>
  <i/><button aria-label="카드 보기" aria-pressed={!list} onClick={()=>view(false)}><LayoutGrid size={20}/></button><button aria-label="목록 보기" aria-pressed={list} onClick={()=>view(true)}><List size={22}/></button></div>}</div>
- {page==='saved'&&ready&&<div className="savedMessage"><p>{state.provider?providerName[state.provider]+' 계정으로 저장한 맛집이에요.':'이 브라우저에서만 볼 수 있어요. 사이트 데이터를 지우면 다시 찾을 수 없어요.'}</p><button disabled={busy} onClick={()=>setModal('account')}>{member?'내 계정':state.providers.google?'로그인하고 연동하기':'로그인 안내'}</button></div>}
+ {page==='saved'&&ready&&<div className="savedMessage"><p>{state.provider==='legacy'?'기존 계정에 저장한 맛집이에요.':state.provider==='google'?'Google 계정에 저장한 맛집이에요.':'이 브라우저에서만 볼 수 있어요. 사이트 데이터를 지우면 다시 찾을 수 없어요.'}</p><button disabled={busy} onClick={()=>setModal('account')}>{state.provider==='google'?'내 계정':state.providers.google?state.provider==='legacy'?'Google로 복사하기':'로그인하고 연동하기':member?'내 계정':'로그인 안내'}</button></div>}
  {page==='saved'&&saved.length===0?<div className="empty"><Bookmark size={38}/><strong>{ready?'아직 저장한 맛집이 없어요':'목록을 불러오고 있어요'}</strong><p>사진 위 북마크를 누르면 여행할 때 다시 찾기 쉬워요.</p><button className="mainbtn" onClick={()=>go('map')}>맛집 둘러보기</button></div>:<>
  <div className="filters">
  <Dropdown label="지역" icon={<MapPin/>} value={region} options={areas} choose={region=>change({region})}/>
